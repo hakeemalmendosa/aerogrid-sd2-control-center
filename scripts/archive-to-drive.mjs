@@ -74,14 +74,26 @@ function listFolder(folderId) {
   return raw ? JSON.parse(raw) : [];
 }
 
+function parseDriveId(raw) {
+  const trimmed = raw.trim();
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (parsed && parsed.id) return parsed.id;
+  } catch {
+    // Plain-text output from gdrive mutate
+  }
+  const match = trimmed.match(/ID:\s*([A-Za-z0-9_-]+)/i);
+  if (match) return match[1];
+  throw new Error(`Could not extract Drive ID from output: ${trimmed}`);
+}
+
 function ensureFolder(name, parentId, existingItems) {
   const found = existingItems.find(
     (item) => item.name === name && item.mimeType === 'application/vnd.google-apps.folder',
   );
   if (found) return found.id;
-  const raw = runGdrive(['mutate', 'mkdir', name, '--parent', parentId, '--json']);
-  const parsed = JSON.parse(raw);
-  return parsed.id;
+  const raw = runGdrive(['mutate', 'mkdir', name, '--parent', parentId]);
+  return parseDriveId(raw);
 }
 
 function upsertFile(localPath, parentId, existingItems, stagingDir) {
@@ -93,12 +105,11 @@ function upsertFile(localPath, parentId, existingItems, stagingDir) {
 
   const existing = existingItems.find((item) => item.name === fileName);
   if (existing) {
-    runGdrive(['mutate', 'update', existing.id, safePath, '--json']);
+    runGdrive(['mutate', 'update', existing.id, safePath]);
     return { fileName, id: existing.id, action: 'updated', redactions: totalHits };
   }
-  const raw = runGdrive(['mutate', 'upload', safePath, '--parent', parentId, '--json']);
-  const parsed = JSON.parse(raw);
-  return { fileName, id: parsed.id, action: 'uploaded', redactions: totalHits };
+  const raw = runGdrive(['mutate', 'upload', safePath, '--parent', parentId]);
+  return { fileName, id: parseDriveId(raw), action: 'uploaded', redactions: totalHits };
 }
 
 function main() {
