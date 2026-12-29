@@ -1,0 +1,140 @@
+{
+  "generatedAtIso": "2026-12-29T13:22:30.437Z",
+  "dataClassification": "Simulated / Lab Benchmark Data",
+  "baselineScores": {
+    "concept1": 2.64,
+    "concept2": 4.52,
+    "concept3": 3.68,
+    "winner": "Concept 2",
+    "totalWeightPct": 100,
+    "isGroupWeightPct": 45
+  },
+  "perturbation10Pct": {
+    "trials": 1000,
+    "perturbationPct": 10,
+    "winCounts": {
+      "concept1": 0,
+      "concept2": 1000,
+      "concept3": 0
+    },
+    "winRatesPct": {
+      "concept1": 0,
+      "concept2": 100,
+      "concept3": 0
+    },
+    "meanScores": {
+      "concept1": 2.64,
+      "concept2": 4.52,
+      "concept3": 3.68
+    },
+    "concept2MinScore": 4.49,
+    "concept2MaxScore": 4.55,
+    "concept3MaxScore": 3.73,
+    "histogramBins": [
+      {
+        "range": "3.2–3.4",
+        "concept2Count": 0,
+        "concept3Count": 0
+      },
+      {
+        "range": "3.4–3.6",
+        "concept2Count": 0,
+        "concept3Count": 0
+      },
+      {
+        "range": "3.6–3.8",
+        "concept2Count": 0,
+        "concept3Count": 1000
+      },
+      {
+        "range": "3.8–4.0",
+        "concept2Count": 0,
+        "concept3Count": 0
+      },
+      {
+        "range": "4.0–4.2",
+        "concept2Count": 0,
+        "concept3Count": 0
+      },
+      {
+        "range": "4.2–4.4",
+        "concept2Count": 0,
+        "concept3Count": 0
+      },
+      {
+        "range": "4.4–4.6",
+        "concept2Count": 1000,
+        "concept3Count": 0
+      },
+      {
+        "range": "4.6–4.8",
+        "concept2Count": 0,
+        "concept3Count": 0
+      }
+    ]
+  },
+  "perturbation20Pct": {
+    "trials": 1000,
+    "perturbationPct": 20,
+    "winCounts": {
+      "concept1": 0,
+      "concept2": 1000,
+      "concept3": 0
+    },
+    "winRatesPct": {
+      "concept1": 0,
+      "concept2": 100,
+      "concept3": 0
+    },
+    "meanScores": {
+      "concept1": 2.64,
+      "concept2": 4.52,
+      "concept3": 3.68
+    },
+    "concept2MinScore": 4.46,
+    "concept2MaxScore": 4.58,
+    "concept3MaxScore": 3.79,
+    "histogramBins": [
+      {
+        "range": "3.2–3.4",
+        "concept2Count": 0,
+        "concept3Count": 0
+      },
+      {
+        "range": "3.4–3.6",
+        "concept2Count": 0,
+        "concept3Count": 14
+      },
+      {
+        "range": "3.6–3.8",
+        "concept2Count": 0,
+        "concept3Count": 986
+      },
+      {
+        "range": "3.8–4.0",
+        "concept2Count": 0,
+        "concept3Count": 0
+      },
+      {
+        "range": "4.0–4.2",
+        "concept2Count": 0,
+        "concept3Count": 0
+      },
+      {
+        "range": "4.2–4.4",
+        "concept2Count": 0,
+        "concept3Count": 0
+      },
+      {
+        "range": "4.4–4.6",
+        "concept2Count": 1000,
+        "concept3Count": 0
+      },
+      {
+        "range": "4.6–4.8",
+        "concept2Count": 0,
+        "concept3Count": 0
+      }
+    ]
+  }
+}

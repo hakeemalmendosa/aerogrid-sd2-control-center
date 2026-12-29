@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+:root {
+  --kfupm-green: #006b3f;
+  --kfupm-green-dark: #004e2d;
+  --kfupm-green-soft: #e6f4ed;
+  --slate-ink: #0f172a;
+  --slate-muted: #475569;
+  --surface-card: #ffffff;
+  --surface-page: #f8fafc;
+  --border-subtle: #e2e8f0;
+}
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background-color: var(--surface-page);
+    color: var(--slate-ink);
+  }
+
+  .font-mono-num {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Modern Web Guidance: Single-row accessible tablist with border-based active underline (WCAG 1.4.1 & forced-colors safe) */
+.ag-tablist {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+  gap: 0.25rem;
+}
+
+.ag-tablist::-webkit-scrollbar {
+  display: none;
+}
+
+.ag-tab {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  white-space: nowrap;
+}
+
+.ag-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  border-block-end: 3px solid var(--kfupm-green);
+}
+
+/* Modern Web Guidance: Responsive data table wrapper with keyboard scrolling & sticky headers */
+.ag-table-wrapper {
+  container-type: inline-size;
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+}
+
+.ag-table-wrapper:focus-visible {
+  outline: 2px solid var(--kfupm-green);
+  outline-offset: 2px;
+}
+
+.ag-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.ag-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: #f1f5f9;
+  color: #334155;
+  font-weight: 600;
+  border-bottom: 1px solid #cbd5e1;
+  padding: 0.65rem 0.85rem;
+  white-space: nowrap;
+}
+
+.ag-table tbody td,
+.ag-table tbody th {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: top;
+}
+
+.ag-table tbody tr:hover td,
+.ag-table tbody tr:hover th {
+  background-color: #f8fafc;
+}
+
+.ag-table tfoot td,
+.ag-table tfoot th {
+  padding: 0.75rem 0.85rem;
+  background-color: #f8fafc;
+  font-weight: 700;
+  border-top: 2px solid #cbd5e1;
+}
+
+/* Subtle elevation for executive cards */
+.ag-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.875rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.02);
+}
