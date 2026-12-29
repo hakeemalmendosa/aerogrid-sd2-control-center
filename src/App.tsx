@@ -11,6 +11,9 @@ import {
   RotateCcw,
   FlaskConical,
   Zap,
+  Sun,
+  Moon,
+  ChevronDown,
 } from 'lucide-react';
 import {
   SAMPLE_ISOM_PAYLOAD_JSON,
@@ -31,9 +34,11 @@ import { Tab4Architecture3D } from './components/Tab4Architecture3D';
 import { Tab5CommentTracker } from './components/Tab5CommentTracker';
 import { AcronymTip } from './components/AcronymTip';
 
+export type ThemeMode = 'dark' | 'light';
 type TabId = 'tab1' | 'tab2' | 'tab3' | 'tab4' | 'tab5';
 
 const STORAGE_KEY = 'aerogrid_sd2_acfn_state_v1';
+const THEME_STORAGE_KEY = 'aerogrid_theme';
 
 interface PersistedState {
   purchaseOrders: PurchaseOrder[];
@@ -41,6 +46,24 @@ interface PersistedState {
   varianceSuite: VarianceSuiteResult | null;
   lastContractResult: ContractIngestionResult | null;
   monteCarlo: MonteCarloResult | null;
+}
+
+function loadInitialTheme(): ThemeMode {
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (stored === 'light' || stored === 'dark') return stored;
+  } catch {
+    // Fallback to default dark mode
+  }
+  return 'dark';
+}
+
+function applyThemeToDocument(theme: ThemeMode) {
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  root.classList.toggle('dark', theme === 'dark');
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) meta.setAttribute('content', theme);
 }
 
 function buildInitialState(): PersistedState {
@@ -116,10 +139,32 @@ const TABS: Array<{ id: TabId; label: string; shortLabel: string; icon: typeof S
 ];
 
 export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(() => loadInitialTheme());
   const [activeTab, setActiveTab] = useState<TabId>('tab1');
   const [demoMode, setDemoMode] = useState<boolean>(false);
   const [state, setState] = useState<PersistedState>(() => loadPersistedState());
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  // Sync theme to document root, color-scheme meta, and localStorage
+  useEffect(() => {
+    applyThemeToDocument(theme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage failures
+    }
+  }, [theme]);
+
+  // Keep multiple open tabs synced on storage changes (Modern Web Guidance)
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === THEME_STORAGE_KEY && (e.newValue === 'dark' || e.newValue === 'light')) {
+        setTheme(e.newValue);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   useEffect(() => {
     try {
@@ -128,6 +173,8 @@ export default function App() {
       // Ignore quota errors in restricted browsing modes
     }
   }, [state]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
     let nextIdx = idx;
@@ -230,21 +277,21 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Executive Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-slate-900 text-white shadow-sm">
+    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
+      {/* Sleek Executive Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800/90 dark:bg-slate-950/90">
         <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 font-mono-num text-sm font-extrabold tracking-tight text-white shadow-inner">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-700 font-mono-num text-xs font-bold tracking-tight text-white">
                 M120
               </div>
               <div>
-                <h1 className="text-base font-bold tracking-tight text-white sm:text-lg">
+                <h1 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base dark:text-slate-50">
                   AeroGrid Senior Design II — ACFN Control Center
                 </h1>
-                <p className="text-[11px] text-slate-300">
-                  KFUPM Team M120 • Lab-Validated Hybrid Prototype (Wind-Tunnel Pod [AE] + 5S Swap [ISE] + 3NF Cloud [ISOM] + COSO/CPFH [ACFN])
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  KFUPM Team M120 • Lab-Validated Hybrid Prototype (AE • ISE • ISOM • ACFN)
                 </p>
               </div>
             </div>
@@ -252,13 +299,33 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                id="btn-toggle-theme"
+                onClick={toggleTheme}
+                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-200 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+              >
+                {theme === 'dark' ? (
+                  <>
+                    <Sun className="h-3.5 w-3.5 text-amber-400" />
+                    <span>Light</span>
+                  </>
+                ) : (
+                  <>
+                    <Moon className="h-3.5 w-3.5 text-slate-600" />
+                    <span>Dark</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
                 id="btn-toggle-demo-mode"
                 aria-pressed={demoMode}
                 onClick={() => setDemoMode((v) => !v)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   demoMode
-                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                    : 'border border-emerald-500/60 bg-emerald-950/60 text-emerald-200 hover:bg-emerald-800 hover:text-white'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'border border-emerald-700/40 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60'
                 }`}
               >
                 <Presentation className="h-3.5 w-3.5" />
@@ -266,84 +333,86 @@ export default function App() {
               </button>
 
               {!demoMode && (
-                <>
+                <div className="hidden items-center gap-1 sm:flex">
                   <button
                     type="button"
                     onClick={handleExportStateJson}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-200"
                     title="Export local workspace state to JSON"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    Save JSON
+                    Save
                   </button>
-                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">
+                  <label
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-200"
+                    title="Load saved state JSON"
+                  >
                     <Upload className="h-3.5 w-3.5" />
-                    Load JSON
+                    Load
                     <input type="file" accept=".json" onChange={handleImportStateJson} className="sr-only" />
                   </label>
                   <button
                     type="button"
                     onClick={handleResetDemo}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-200"
                     title="Reset demo state to verified baseline"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    Reset
                   </button>
-                </>
+                </div>
               )}
             </div>
           </div>
 
-          {/* Scope Compliance Banner */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-700/50 bg-emerald-950/60 px-3 py-1.5 text-[11px] text-emerald-100">
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <FlaskConical className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-              <strong>Strict Academic Scope:</strong> Lab-Validated Prototype Only — No Outdoor Public Flights, No Municipal Deployment/Policy Claims, No Computer Vision (CV).
+          {/* Calm, restrained 1-line academic scope bar */}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200/80 bg-slate-100/80 px-3 py-1.5 text-[11px] text-slate-600 dark:border-slate-800/80 dark:bg-slate-900/70 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1.5">
+              <FlaskConical className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <strong className="font-semibold text-slate-800 dark:text-slate-200">Strict Academic Scope:</strong> Lab-Validated Prototype Only — No Outdoor Public Flights, No Municipal Deployment/Policy Claims, No Computer Vision (CV).
             </span>
-            <span className="rounded bg-emerald-800/80 px-2 py-0.5 font-mono-num text-[10px] font-bold text-emerald-100">
-              Data Tag: Simulated / Lab Benchmark Data
+            <span className="font-mono-num text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+              Simulated / Lab Benchmark Data
             </span>
           </div>
 
           {/* Live Panel Demo Quick-Trigger Bar */}
           {demoMode && (
-            <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/50 bg-amber-950/50 px-3 py-2">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+            <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-50 px-3 py-2 dark:bg-emerald-950/40">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                 <Zap className="h-3.5 w-3.5" /> 1-Click Panel Triggers:
               </span>
               <button
                 type="button"
                 onClick={() => triggerLiveDemoAction('po')}
-                className="rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-400"
+                className="rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950 hover:bg-amber-400"
               >
                 Trigger Blocked SAR 1,450 PO
               </button>
               <button
                 type="button"
                 onClick={() => triggerLiveDemoAction('variance')}
-                className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500"
+                className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500"
               >
                 Run 50-Entry ±5% Suite
               </button>
               <button
                 type="button"
                 onClick={() => triggerLiveDemoAction('isom')}
-                className="rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-sky-500"
+                className="rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-sky-500"
               >
                 Simulate ISOM Sync (&lt;5s)
               </button>
               <button
                 type="button"
                 onClick={() => triggerLiveDemoAction('mc')}
-                className="rounded-md bg-slate-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-slate-600"
+                className="rounded-md bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-100 hover:bg-slate-700"
               >
                 1,000-Trial Monte Carlo
               </button>
               <button
                 type="button"
                 onClick={() => triggerLiveDemoAction('3d')}
-                className="rounded-md bg-slate-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-slate-600"
+                className="rounded-md bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-100 hover:bg-slate-700"
               >
                 Open Labeled SVG &amp; 3D Lab
               </button>
@@ -352,7 +421,7 @@ export default function App() {
         </div>
 
         {/* Single-row accessible tablist (Modern Web Guidance) */}
-        <nav aria-label="AeroGrid control center sections" className="border-t border-slate-800 bg-white text-slate-800">
+        <nav aria-label="AeroGrid control center sections" className="border-t border-slate-200/80 dark:border-slate-800/80">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div role="tablist" aria-label="Control Center Tabs" className="ag-tablist">
               {TABS.map((tab, idx) => {
@@ -371,11 +440,13 @@ export default function App() {
                     tabIndex={selected ? 0 : -1}
                     onClick={() => setActiveTab(tab.id)}
                     onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                    className={`ag-tab inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold transition sm:text-[13px] ${
-                      selected ? 'text-emerald-800' : 'text-slate-600 hover:text-slate-900'
+                    className={`ag-tab inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition sm:text-[13px] ${
+                      selected
+                        ? 'font-semibold text-emerald-700 dark:text-emerald-400'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
                     }`}
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
                     <span className="hidden md:inline">{tab.label}</span>
                     <span className="md:hidden">{tab.shortLabel}</span>
                   </button>
@@ -388,22 +459,30 @@ export default function App() {
 
       {/* Main Content */}
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        {/* Collapsible Acronym Glossary (decluttered by default; inline tips remain active everywhere) */}
         {!demoMode && (
-          <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600">
-            <span className="font-semibold text-slate-800">Acronym Glossary (hover or focus any term):</span>
-            <AcronymTip code="CPFH" />
-            <AcronymTip code="COSO" />
-            <AcronymTip code="BOM" />
-            <AcronymTip code="3NF" />
-            <AcronymTip code="RBAC" />
-            <AcronymTip code="5S" />
-            <AcronymTip code="QFD" />
-            <AcronymTip code="DCF" />
-            <AcronymTip code="NPV" />
-            <AcronymTip code="IRR" />
-            <AcronymTip code="WACC" />
-            <AcronymTip code="NACA" />
-          </div>
+          <details className="ag-disclosure mb-5 rounded-xl border border-slate-200/80 bg-white/80 px-4 py-2.5 text-xs dark:border-slate-800/80 dark:bg-slate-900/60">
+            <summary className="flex items-center justify-between text-slate-600 dark:text-slate-400">
+              <span>
+                <strong className="font-semibold text-slate-800 dark:text-slate-200">Acronym Glossary</strong> — click to expand all 12 definitions (or hover any dotted term inline)
+              </span>
+              <ChevronDown className="ag-chevron h-4 w-4 transition-transform duration-200" />
+            </summary>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200/70 pt-3 text-slate-700 dark:border-slate-800 dark:text-slate-300">
+              <AcronymTip code="CPFH" />
+              <AcronymTip code="COSO" />
+              <AcronymTip code="BOM" />
+              <AcronymTip code="3NF" />
+              <AcronymTip code="RBAC" />
+              <AcronymTip code="5S" />
+              <AcronymTip code="QFD" />
+              <AcronymTip code="DCF" />
+              <AcronymTip code="NPV" />
+              <AcronymTip code="IRR" />
+              <AcronymTip code="WACC" />
+              <AcronymTip code="NACA" />
+            </div>
+          </details>
         )}
 
         <div role="tabpanel" aria-labelledby={`tab-btn-${activeTab}`}>
@@ -421,6 +500,7 @@ export default function App() {
           {activeTab === 'tab2' && (
             <Tab2CpfhDcfContract
               demoMode={demoMode}
+              theme={theme}
               lastContractResult={state.lastContractResult}
               onContractIngested={(res) => setState((prev) => ({ ...prev, lastContractResult: res }))}
             />
@@ -428,19 +508,20 @@ export default function App() {
           {activeTab === 'tab3' && (
             <Tab3ConceptQfd
               demoMode={demoMode}
+              theme={theme}
               monteCarlo={state.monteCarlo}
               onRunMonteCarlo={(res) => setState((prev) => ({ ...prev, monteCarlo: res }))}
             />
           )}
-          {activeTab === 'tab4' && <Tab4Architecture3D />}
+          {activeTab === 'tab4' && <Tab4Architecture3D theme={theme} />}
           {activeTab === 'tab5' && <Tab5CommentTracker onJumpToTab={(t) => setActiveTab(t)} />}
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="mt-8 border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
+      {/* Subtle Footer */}
+      <footer className="mt-10 border-t border-slate-200/80 py-5 text-center text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-500">
         <div className="mx-auto max-w-7xl px-4">
-          KFUPM Senior Design II — Team M120 (AeroGrid) • Accounting &amp; Finance Governance Engine • Hosted statically with zero paid APIs or databases • All operational figures labeled Simulated / Lab Benchmark Data.
+          KFUPM Senior Design II — Team M120 (AeroGrid) • Accounting &amp; Finance Governance Engine • Zero Paid APIs • Simulated / Lab Benchmark Data Only.
         </div>
       </footer>
     </div>

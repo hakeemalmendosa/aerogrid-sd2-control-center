@@ -71,10 +71,10 @@ export function AcronymTip({ code, showFullInline = false, className = '' }: Acr
           setOpen(true);
         }}
         onBlur={scheduleClose}
-        className="inline-flex items-center gap-0.5 border-b border-dotted border-emerald-700/70 font-semibold text-inherit hover:text-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-help"
+        className="inline-flex items-center gap-0.5 border-b border-dotted border-emerald-600/70 dark:border-emerald-400/60 font-semibold text-inherit hover:text-emerald-700 dark:hover:text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 cursor-help"
       >
         <span>{def.code}</span>
-        {showFullInline && <span className="font-normal text-slate-600"> ({def.full})</span>}
+        {showFullInline && <span className="font-normal text-slate-500 dark:text-slate-400"> ({def.full})</span>}
       </button>
 
       {open && (
@@ -83,9 +83,9 @@ export function AcronymTip({ code, showFullInline = false, className = '' }: Acr
           role="tooltip"
           onMouseEnter={cancelClose}
           onMouseLeave={scheduleClose}
-          className="absolute bottom-full left-1/2 z-50 mb-2 w-72 -translate-x-1/2 rounded-lg border border-slate-700 bg-slate-900 p-3 text-left text-xs leading-relaxed text-slate-100 shadow-xl"
+          className="absolute bottom-full left-1/2 z-50 mb-2 w-72 -translate-x-1/2 rounded-lg border border-slate-700 bg-slate-900/95 p-3 text-left text-xs leading-relaxed text-slate-100 shadow-2xl backdrop-blur-md"
         >
-          <span className="block font-semibold text-emerald-300">
+          <span className="block font-semibold text-emerald-400">
             {def.code} — {def.full}
           </span>
           <span className="mt-1 block text-slate-300">{def.detail}</span>

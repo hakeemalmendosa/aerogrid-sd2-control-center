@@ -1,25 +1,63 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 :root {
+  color-scheme: light dark;
+
   --kfupm-green: #006b3f;
-  --kfupm-green-dark: #004e2d;
-  --kfupm-green-soft: #e6f4ed;
-  --slate-ink: #0f172a;
-  --slate-muted: #475569;
-  --surface-card: #ffffff;
+  --kfupm-emerald: #10b981;
   --surface-page: #f8fafc;
+  --surface-card: #ffffff;
+  --surface-subtle: #f1f5f9;
+  --surface-hover: #f8fafc;
   --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --tab-indicator: #006b3f;
+  --scrollbar-track: #f1f5f9;
+  --scrollbar-thumb: #94a3b8;
+
+  accent-color: #059669;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+}
+
+html.dark,
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-page: #020617;
+  --surface-card: #0f172a;
+  --surface-subtle: #111c33;
+  --surface-hover: #17233b;
+  --border-subtle: #1e293b;
+  --border-strong: #334155;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --tab-indicator: #10b981;
+  --scrollbar-track: #020617;
+  --scrollbar-thumb: #334155;
+
+  accent-color: #10b981;
 }
 
 @layer base {
   body {
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background-color: var(--surface-page);
-    color: var(--slate-ink);
+    color: var(--text-primary);
   }
 
   .font-mono-num {
-    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-variant-numeric: tabular-nums;
   }
 }
@@ -49,7 +87,7 @@
   content: "";
   position: absolute;
   inset: auto 0 0 0;
-  border-block-end: 3px solid var(--kfupm-green);
+  border-block-end: 2px solid var(--tab-indicator);
 }
 
 /* Modern Web Guidance: Responsive data table wrapper with keyboard scrolling & sticky headers */
@@ -62,7 +100,7 @@
 }
 
 .ag-table-wrapper:focus-visible {
-  outline: 2px solid var(--kfupm-green);
+  outline: 2px solid var(--tab-indicator);
   outline-offset: 2px;
 }
 
@@ -71,45 +109,70 @@
   border-collapse: separate;
   border-spacing: 0;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
 .ag-table thead th {
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: #f1f5f9;
-  color: #334155;
+  background-color: var(--surface-subtle);
+  color: var(--text-secondary);
   font-weight: 600;
-  border-bottom: 1px solid #cbd5e1;
-  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.65rem 0.9rem;
   white-space: nowrap;
 }
 
 .ag-table tbody td,
 .ag-table tbody th {
-  padding: 0.65rem 0.85rem;
-  border-bottom: 1px solid #f1f5f9;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--border-subtle);
   vertical-align: top;
+}
+
+.ag-table tbody tr:last-child td,
+.ag-table tbody tr:last-child th {
+  border-bottom: 0;
 }
 
 .ag-table tbody tr:hover td,
 .ag-table tbody tr:hover th {
-  background-color: #f8fafc;
+  background-color: var(--surface-hover);
 }
 
 .ag-table tfoot td,
 .ag-table tfoot th {
-  padding: 0.75rem 0.85rem;
-  background-color: #f8fafc;
+  padding: 0.75rem 0.9rem;
+  background-color: var(--surface-subtle);
   font-weight: 700;
-  border-top: 2px solid #cbd5e1;
+  border-top: 1px solid var(--border-strong);
 }
 
-/* Subtle elevation for executive cards */
+/* Calm executive card surface */
 .ag-card {
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-radius: 0.875rem;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.02);
+  box-shadow: 0 1px 2px rgba(2, 6, 23, 0.08);
+}
+
+html.dark .ag-card,
+html[data-theme="dark"] .ag-card {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* Clean collapsible disclosure styling */
+.ag-disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ag-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ag-disclosure[open] .ag-chevron {
+  transform: rotate(180deg);
 }

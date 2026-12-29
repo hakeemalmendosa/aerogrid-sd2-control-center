@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RotateCcw, Box, Layers, ShieldAlert, Info } from 'lucide-react';
+import type { ThemeMode } from '../App';
 
 type SceneMode = 'pod' | 'station';
 
@@ -88,14 +89,17 @@ const STATION_PINS: AnnotationPin[] = [
   },
 ];
 
-export function LabPrototype3DViewer() {
+interface LabPrototype3DViewerProps {
+  theme?: ThemeMode;
+}
+
+export function LabPrototype3DViewer({ theme = 'dark' }: LabPrototype3DViewerProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [sceneMode, setSceneMode] = useState<SceneMode>('pod');
   const [selectedPin, setSelectedPin] = useState<AnnotationPin>(POD_PINS[0]);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [pinScreenCoords, setPinScreenCoords] = useState<Array<{ id: string; x: number; y: number; visible: boolean }>>([]);
 
-  // Camera spherical orbit state stored in ref for smooth 60fps drag/zoom
   const orbitRef = useRef({
     theta: 0.65,
     phi: 1.15,
@@ -107,6 +111,7 @@ export function LabPrototype3DViewer() {
   });
 
   const activePins = sceneMode === 'pod' ? POD_PINS : STATION_PINS;
+  const isDark = theme === 'dark';
 
   useEffect(() => {
     setSelectedPin(sceneMode === 'pod' ? POD_PINS[0] : STATION_PINS[0]);
@@ -129,7 +134,7 @@ export function LabPrototype3DViewer() {
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     } catch {
-      setWebglError('WebGL is unavailable in this browser context. Displaying engineering pin specifications below.');
+      setWebglError('WebGL is unavailable in this browser context. Inspect engineering pin specifications on the right.');
       return;
     }
 
@@ -143,23 +148,27 @@ export function LabPrototype3DViewer() {
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#0f172a');
+    scene.background = new THREE.Color(isDark ? '#020617' : '#e2e8f0');
 
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
 
-    // Lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 0.72);
+    // Theme-adapted studio lighting
+    const ambient = new THREE.AmbientLight(0xffffff, isDark ? 0.78 : 0.95);
     scene.add(ambient);
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    const dirLight = new THREE.DirectionalLight(0xffffff, isDark ? 1.15 : 1.25);
     dirLight.position.set(5, 7, 5);
     dirLight.castShadow = true;
     scene.add(dirLight);
-    const fillLight = new THREE.DirectionalLight(0x34d399, 0.45);
+    const fillLight = new THREE.DirectionalLight(0x10b981, isDark ? 0.5 : 0.35);
     fillLight.position.set(-5, 3, -4);
     scene.add(fillLight);
 
-    // Subtle bench grid
-    const grid = new THREE.GridHelper(8, 16, 0x1e3a34, 0x1e293b);
+    const grid = new THREE.GridHelper(
+      8,
+      16,
+      isDark ? 0x065f46 : 0x64748b,
+      isDark ? 0x1e293b : 0xcbd5e1,
+    );
     grid.position.y = sceneMode === 'pod' ? -0.95 : -0.6;
     scene.add(grid);
 
@@ -167,36 +176,32 @@ export function LabPrototype3DViewer() {
     scene.add(rootGroup);
 
     if (sceneMode === 'pod') {
-      // 1. Streamlined Teardrop NACA-Duct Camera Pod (LatheGeometry)
       const profile: THREE.Vector2[] = [];
       for (let i = 0; i <= 24; i++) {
-        const t = i / 24; // 0 = nose, 1 = tail
+        const t = i / 24;
         const x = (t - 0.5) * 2.8;
-        // Teardrop radius curve (NACA 0024-inspired)
         const r = Math.max(0.02, 0.62 * Math.sin(Math.pow(t, 0.62) * Math.PI));
         profile.push(new THREE.Vector2(r, x));
       }
       const shellGeo = new THREE.LatheGeometry(profile, 36);
       shellGeo.rotateZ(-Math.PI / 2);
       const shellMat = new THREE.MeshStandardMaterial({
-        color: 0xe2e8f0,
-        metalness: 0.18,
+        color: isDark ? 0xdbeafe : 0xf8fafc,
+        metalness: 0.2,
         roughness: 0.28,
       });
       const shellMesh = new THREE.Mesh(shellGeo, shellMat);
       shellMesh.scale.set(1, 0.85, 0.88);
       rootGroup.add(shellMesh);
 
-      // KFUPM Green Aero Accent Stripe
       const stripeGeo = new THREE.CylinderGeometry(0.495, 0.47, 0.18, 36, 1, true);
       stripeGeo.rotateZ(Math.PI / 2);
-      const stripeMat = new THREE.MeshStandardMaterial({ color: 0x006b3f, roughness: 0.35, side: THREE.DoubleSide });
+      const stripeMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.35, side: THREE.DoubleSide });
       const stripe = new THREE.Mesh(stripeGeo, stripeMat);
       stripe.position.set(0.15, 0, 0);
       stripe.scale.set(1, 0.86, 0.89);
       rootGroup.add(stripe);
 
-      // Optical Camera Window Dome (Nose)
       const domeGeo = new THREE.SphereGeometry(0.28, 24, 24, 0, Math.PI * 2, 0, Math.PI / 2);
       domeGeo.rotateZ(-Math.PI / 2);
       const domeMat = new THREE.MeshStandardMaterial({
@@ -210,7 +215,6 @@ export function LabPrototype3DViewer() {
       dome.position.set(1.12, -0.04, 0);
       rootGroup.add(dome);
 
-      // Recessed NACA Passive Air Intakes (Left & Right)
       const nacaMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 });
       for (const side of [-1, 1]) {
         const intake = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.11, 0.08), nacaMat);
@@ -218,7 +222,6 @@ export function LabPrototype3DViewer() {
         intake.rotation.y = side * 0.18;
         rootGroup.add(intake);
 
-        // Exhaust louver slots
         for (let k = 0; k < 3; k++) {
           const louver = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.06), nacaMat);
           louver.position.set(-0.72 - k * 0.17, 0.15, side * (0.34 - k * 0.05));
@@ -226,7 +229,6 @@ export function LabPrototype3DViewer() {
         }
       }
 
-      // Dual Aluminum Mounting Rails + Brackets on Top
       const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.25 });
       for (const zOff of [-0.2, 0.2]) {
         const rail = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.07, 0.07), railMat);
@@ -239,23 +241,18 @@ export function LabPrototype3DViewer() {
         rootGroup.add(strut);
       }
     } else {
-      // 2. 5S Battery Swap Station Mockup (1.8 m² = 1.5 m × 1.2 m)
-      // Marked Floor Footprint Mat (1.8 m² green border)
-      const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
+      const floorMat = new THREE.MeshStandardMaterial({ color: isDark ? 0x1e293b : 0x475569, roughness: 0.9 });
       const floorPad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.04, 2.5), floorMat);
       floorPad.position.set(0, -0.58, 0.15);
       rootGroup.add(floorPad);
 
-      // 2-Operator Yellow/Emerald Floor Zone Strips
-      const zoneMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 });
-      const zoneA = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.05, 0.62), zoneMat);
+      const zoneA = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.05, 0.62), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 }));
       zoneA.position.set(-0.75, -0.56, 0.95);
       rootGroup.add(zoneA);
       const zoneB = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.05, 0.62), new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.5 }));
       zoneB.position.set(0.75, -0.56, 0.95);
       rootGroup.add(zoneB);
 
-      // Compact Workbench Frame + Tabletop (scaled 1.5m x 1.2m)
       const legMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.35 });
       for (const lx of [-1.25, 1.25]) {
         for (const lz of [-0.65, 0.45]) {
@@ -271,7 +268,6 @@ export function LabPrototype3DViewer() {
       tableTop.position.set(0, 0.38, -0.1);
       rootGroup.add(tableTop);
 
-      // 5S Shadow-Board Backpanel
       const board = new THREE.Mesh(
         new THREE.BoxGeometry(2.65, 1.15, 0.07),
         new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 }),
@@ -279,7 +275,6 @@ export function LabPrototype3DViewer() {
       board.position.set(0, 1.0, -0.74);
       rootGroup.add(board);
 
-      // Color-Coded EVA Shadow-Board Cutouts
       const shadowColors = [0x10b981, 0x38bdf8, 0xf59e0b, 0x10b981, 0x38bdf8];
       shadowColors.forEach((col, i) => {
         const slot = new THREE.Mesh(
@@ -290,7 +285,6 @@ export function LabPrototype3DViewer() {
         rootGroup.add(slot);
       });
 
-      // Fire-Safe LiPo Charging Bay (Left side of bench)
       const bay = new THREE.Mesh(
         new THREE.BoxGeometry(0.86, 0.34, 0.68),
         new THREE.MeshStandardMaterial({ color: 0xb91c1c, metalness: 0.3, roughness: 0.45 }),
@@ -298,15 +292,13 @@ export function LabPrototype3DViewer() {
       bay.position.set(-0.82, 0.59, -0.12);
       rootGroup.add(bay);
 
-      // Two 6S LiPo Battery Packs inside/beside bay
-      const battMat = new THREE.MeshStandardMaterial({ color: 0x006b3f, roughness: 0.35 });
+      const battMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.35 });
       for (let b = 0; b < 2; b++) {
         const pack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.18), battMat);
         pack.position.set(-0.82, 0.82, -0.25 + b * 0.25);
         rootGroup.add(pack);
       }
 
-      // Quick-Release Alignment Jig (Right side of bench)
       const jigBase = new THREE.Mesh(
         new THREE.BoxGeometry(0.95, 0.12, 0.72),
         new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 }),
@@ -321,7 +313,6 @@ export function LabPrototype3DViewer() {
       }
     }
 
-    // 3D Marker Spheres for Annotation Pins
     const pinMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x065f46, emissiveIntensity: 0.5 });
     const pinVectors = activePins.map((p) => {
       const v = new THREE.Vector3(...p.position);
@@ -331,7 +322,6 @@ export function LabPrototype3DViewer() {
       return { id: p.id, vec: v };
     });
 
-    // Pointer Orbit Interaction
     const dom = renderer.domElement;
     const onPointerDown = (e: PointerEvent) => {
       orbitRef.current.isDragging = true;
@@ -389,7 +379,6 @@ export function LabPrototype3DViewer() {
       camera.lookAt(0, 0.2, 0);
       renderer.render(scene, camera);
 
-      // Update projected pin coordinates every 4 frames to keep React lightweight
       frameCount++;
       if (frameCount % 4 === 0 && container) {
         const w = container.clientWidth || 720;
@@ -417,7 +406,7 @@ export function LabPrototype3DViewer() {
       dom.removeEventListener('wheel', onWheel);
       renderer.dispose();
     };
-  }, [sceneMode, activePins]);
+  }, [sceneMode, activePins, isDark]);
 
   const handleResetCamera = () => {
     orbitRef.current = {
@@ -432,13 +421,13 @@ export function LabPrototype3DViewer() {
   };
 
   return (
-    <div className="ag-card p-5">
+    <div className="ag-card p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-slate-900">
+          <h3 className="text-base font-bold text-slate-900 dark:text-slate-50">
             Interactive 3D Lab Prototype Showcase (Three.js Procedural Viewer)
           </h3>
-          <p className="text-xs text-slate-600">
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             Drag to orbit, scroll to zoom, and click any numbered engineering pin to inspect specifications.
           </p>
         </div>
@@ -450,8 +439,8 @@ export function LabPrototype3DViewer() {
             onClick={() => setSceneMode('pod')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               sceneMode === 'pod'
-                ? 'bg-emerald-700 text-white shadow-sm'
-                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                ? 'bg-emerald-700 text-white'
+                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
           >
             <Box className="h-3.5 w-3.5" />
@@ -463,8 +452,8 @@ export function LabPrototype3DViewer() {
             onClick={() => setSceneMode('station')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               sceneMode === 'station'
-                ? 'bg-emerald-700 text-white shadow-sm'
-                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                ? 'bg-emerald-700 text-white'
+                : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
           >
             <Layers className="h-3.5 w-3.5" />
@@ -473,33 +462,31 @@ export function LabPrototype3DViewer() {
           <button
             type="button"
             onClick={handleResetCamera}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             title="Reset 3D camera"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset View
+            Reset
           </button>
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* 3D Canvas Viewport */}
-        <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-slate-900 lg:col-span-2">
-          {/* Persistent Non-Intrusive Scope Compliance Badge */}
-          <div className="pointer-events-none absolute left-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-md border border-amber-400/40 bg-slate-950/85 px-2.5 py-1 text-[11px] font-medium text-amber-200 backdrop-blur-sm">
+        <div className="relative overflow-hidden rounded-xl border border-slate-300/80 bg-slate-200 dark:border-slate-800 dark:bg-slate-950 lg:col-span-2">
+          <div className="pointer-events-none absolute left-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-md border border-amber-400/35 bg-slate-950/85 px-2.5 py-1 text-[11px] font-medium text-amber-200 backdrop-blur-sm">
             <ShieldAlert className="h-3.5 w-3.5 text-amber-400" />
             Conceptual Lab Prototype — Wind-Tunnel &amp; Bench Validation Only (No Outdoor Flights / No CV)
           </div>
 
           {webglError ? (
-            <div className="flex h-[400px] items-center justify-center p-6 text-center text-sm text-slate-300">
+            <div className="flex h-[400px] items-center justify-center p-6 text-center text-sm text-slate-500 dark:text-slate-300">
               {webglError}
             </div>
           ) : (
             <div ref={mountRef} className="h-[400px] w-full cursor-grab active:cursor-grabbing" />
           )}
 
-          {/* Projected Interactive Annotation Pins */}
           {!webglError &&
             pinScreenCoords.map((pt, idx) => {
               const pin = activePins.find((p) => p.id === pt.id);
@@ -525,18 +512,18 @@ export function LabPrototype3DViewer() {
         </div>
 
         {/* Component Pin Inspector */}
-        <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
           <div>
-            <div className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-800">
+            <div className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
               <Info className="h-3.5 w-3.5" />
               Component Callout Inspector
             </div>
-            <div className="rounded-lg border border-emerald-200 bg-white p-3.5 shadow-xs">
-              <div className="text-sm font-bold text-slate-900">{selectedPin.label}</div>
-              <div className="mt-1 inline-block rounded bg-emerald-50 px-2 py-0.5 font-mono-num text-xs font-semibold text-emerald-800">
+            <div className="rounded-xl border border-emerald-500/30 bg-white p-3.5 dark:bg-slate-900">
+              <div className="text-sm font-bold text-slate-900 dark:text-slate-100">{selectedPin.label}</div>
+              <div className="mt-1 inline-block rounded bg-emerald-500/15 px-2 py-0.5 font-mono-num text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                 {selectedPin.spec}
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600">{selectedPin.detail}</p>
+              <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{selectedPin.detail}</p>
             </div>
 
             <div className="mt-3 space-y-1.5">
@@ -548,13 +535,15 @@ export function LabPrototype3DViewer() {
                   className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs transition ${
                     selectedPin.id === pin.id
                       ? 'bg-emerald-700 font-semibold text-white'
-                      : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span className="flex items-center gap-2">
                     <span
                       className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold ${
-                        selectedPin.id === pin.id ? 'bg-white text-emerald-800' : 'bg-slate-200 text-slate-700'
+                        selectedPin.id === pin.id
+                          ? 'bg-white text-emerald-800'
+                          : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                       }`}
                     >
                       {idx + 1}
@@ -566,8 +555,8 @@ export function LabPrototype3DViewer() {
             </div>
           </div>
 
-          <div className="mt-3 border-t border-slate-200 pt-2.5 text-[11px] text-slate-500">
-            Zero external 3D asset downloads — procedural Three.js geometry renders offline on Cloudflare Pages.
+          <div className="mt-3 border-t border-slate-200/80 pt-2.5 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-500">
+            Procedural Three.js WebGL — offline-ready, adapts automatically to Dark &amp; Light themes.
           </div>
         </div>
       </div>

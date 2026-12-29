@@ -1,11 +1,16 @@
+import type { ThemeMode } from '../App';
 import { SummaryFigureSvg } from './SummaryFigureSvg';
 import { LabPrototype3DViewer } from './LabPrototype3DViewer';
 
-export function Tab4Architecture3D() {
+interface Tab4Props {
+  theme: ThemeMode;
+}
+
+export function Tab4Architecture3D({ theme }: Tab4Props) {
   return (
     <div className="space-y-6">
-      <SummaryFigureSvg />
-      <LabPrototype3DViewer />
+      <SummaryFigureSvg theme={theme} />
+      <LabPrototype3DViewer theme={theme} />
     </div>
   );
 }
